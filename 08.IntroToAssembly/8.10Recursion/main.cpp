@@ -11,6 +11,10 @@ long sum_to(int n) {
     return n + sum_to(n - 1);
 }
 
+// Note: std::println is only here so the program shows a result when you
+// run it. We never paste it into Compiler Explorer or generate assembly for
+// it: the assembly behind std::println is long and would distract us from
+// the basic concepts this lecture is about.
 int main() {
     std::println("sum_to(4) = {}", sum_to(4));
     return 0;
