@@ -2,8 +2,8 @@
 
 20 multiple-choice questions covering **Chapter 8 (Intro to Assembly)**: memory and
 the CPU, virtual addresses, how a variable, an `if`, a loop, a function call, a
-reference, `inline`/`constexpr` and recursion look in assembly, the tools for seeing
-it on your own machine, and the assembly lab. Each question is followed immediately
+reference, `inline`/`constexpr` and recursion look in assembly, and how to read it in
+Compiler Explorer. Each question is followed immediately
 by its correct answer and a short explanation.
 
 ---
@@ -143,47 +143,47 @@ D. It contains a `call` to its own name
 
 **Answer: D** - each such call pushes a fresh return address and a fresh frame onto the stack, which is also why runaway recursion eventually runs out of stack.
 
-### 16. Which command writes the assembly for `main.cpp` to a text file, with Intel syntax, using GCC?
+### 16. In Compiler Explorer you compile the same function twice, once with `-O0` and once with `-O2`. Which description fits best?
 
-A. `g++ -c main.cpp`
-B. `g++ -S -masm=intel main.cpp -o main.s`
-C. `g++ -asm main.cpp`
-D. `objdump main.cpp`
+A. Both listings are identical, because the C++ is the same
+B. `-O0` is faster, because it does less work
+C. `-O0` follows your C++ line by line, with every variable stored on the stack. `-O2` lets the compiler rearrange, shrink or remove code
+D. `-O2` produces ARM64 assembly instead of x86-64
 
-**Answer: B** - `-S` stops after producing assembly, and `-masm=intel` asks for the `mov destination, source` order used throughout the chapter. (`/FAs` is the MSVC equivalent.)
+**Answer: C** - `-O0` is the "do not get clever" setting, which is why it is used all chapter to match the C++ with the assembly. With `-O2`, the compiler may keep values in registers, inline calls, and compute constants itself.
 
-### 17. In the lab, `add_i32` is written in `ops.asm` and called from C++. Why are its declarations wrapped in `extern "C"`?
+### 17. Which instructions do you expect to find at the very start and the very end of an ordinary `-O0` function on x86-64?
 
-A. It makes the function faster
-B. It lets the assembler read the C++ file
-C. It tells the C++ compiler not to mangle the names, so the linker looks for plain `add_i32`, which is what the object file made from `ops.asm` contains
-D. It is required by the C++ standard for every function
+A. `push rbp` and `mov rbp, rsp` at the start, `pop rbp` and `ret` at the end
+B. `call main` at the start, `jmp _start` at the end
+C. `cmp` at the start, `jle` at the end
+D. `ret` at the start, `push rbp` at the end
 
-**Answer: C** - without it, the compiler would ask the linker for a mangled name (something like `_Z7add_i32ii`), and the link fails with `undefined reference to 'add_i32(int, int)'`.
+**Answer: A** - the function saves the caller's `rbp`, makes `rbp` point at its own frame, and at the end restores `rbp` and returns. This is the shape of every function body you saw in the chapter.
 
-### 18. In `sum_array(const int* data, std::size_t count)`, which registers hold the two arguments when the assembly function starts (Linux x86-64)?
+### 18. In Compiler Explorer, you hover over a line of your C++ in the left pane. What happens in the right pane?
 
-A. `data` in `rdi`, `count` in `rsi`
-B. `data` in `rax`, `count` in `rbx`
-C. `data` in `rsi`, `count` in `rdi`
-D. Both are on the stack
+A. The line is compiled again with `-O2`
+B. The assembly is translated to ARM64
+C. The program runs, and its output is shown
+D. The assembly lines that came from that C++ line light up
 
-**Answer: A** - arguments are handed out in order: the first in `rdi`, the second in `rsi`. A pointer and a `size_t` are 64 bits wide, so the full registers are used.
+**Answer: D** - this is how you connect a line of C++ to the instructions it became. It works best at `-O0`, where each C++ line maps to a handful of nearby instructions.
 
-### 19. Your assembly function wants to use `rbx` for its own purposes. What must it do?
+### 19. In Compiler Explorer, with the options box set to `-O2`, you compile `int square(int n) { return n * n; }` and `int main() { return square(7); }`. What do you expect to see for `main`?
 
-A. Nothing, every register is free to use
-B. Clear it before each use
-C. Push it at the start and pop it before `ret`, because `rbx` belongs to the caller
-D. Use only `eax`, always
+A. `call square(int)` followed by `ret`
+B. `mov eax, 49` followed by `ret`
+C. A loop that runs 7 times
+D. Nothing at all, `main` is removed
 
-**Answer: C** - `rbx`, `rbp` and `r12` to `r15` must come back unchanged. `rax`, `rcx`, `rdx`, `rsi` and `rdi` are scratch registers, free to overwrite.
+**Answer: B** - with optimization on, the compiler inlines `square` and computes `7 * 7` itself, so only the answer remains. This is the same "the call disappears" effect as in 8.9.
 
-### 20. Which tool turns hand-written assembly (`ops.asm`) into an object file you can link with C++?
+### 20. A function takes `int& n`, and its listing starts with `mov QWORD PTR [rbp-8], rdi`. What do `QWORD` and `rdi` (not `edi`) tell you?
 
-A. `nasm -f elf64 ops.asm -o ops.o`
-B. `g++ -S ops.asm`
-C. `cmake --build`, with no other tools
-D. `objdump -d ops.asm`
+A. The value stored is 8 bytes wide: an address, not an `int`
+B. The `int` was promoted to a `long`
+C. The function is recursive
+D. The compiler ran out of 32-bit registers
 
-**Answer: A** - an assembler (`nasm`) translates assembly text into an object file. The linker then joins it with the C++ objects, exactly as in 7.12. (`objdump -d` goes the other way: it reads an object file and shows the assembly.)
+**Answer: A** - an `int` is 4 bytes (`DWORD`, `edi`), but an address on a 64-bit machine is 8 bytes (`QWORD`, `rdi`). That is the sign of a reference: the function receives where the caller's `int` lives, and follows it on every use.
